@@ -1,0 +1,59 @@
+# Maven / Java
+/target/
+*.log
+*.tmp
+*.temp
+*.class
+*.jar
+*.war
+*.ear
+
+# IDEs
+/.idea/
+*.iml
+*.ipr
+*.iws
+/.vscode/
+
+# Eclipse
+.project
+.classpath
+.settings/
+
+# IntelliJ
+/out/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+
+# Logs, temporary files
+logs/
+*.log
+
+# VS Code
+.vscode/
+
+# Maven wrapper
+.mvn/wrapper/maven-wrapper.jar
+
+# Spring Boot Devtools
+/.spring-boot-devtools.properties
+
+# Local data & memory (developer-specific)
+/data/memory.md
+
+# Node / front-end artifacts (if any)
+node_modules/
+npm-debug.log*
+
+# Gradle (if used)
+.gradle/
+
+# Others
+*.bak
+*.swp

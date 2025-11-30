@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Embeddings Testing App</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Embeddings Testing App</h1>
+            <p>Test and compare embedding models with Ollama & pgvector</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="openTab('ingest')">Ingest Data</button>
+            <button class="tab-btn" onclick="openTab('search')">Search</button>
+            <button class="tab-btn" onclick="openTab('compare')">Compare Models</button>
+            <button class="tab-btn" onclick="openTab('debug')">Debug Embeddings</button>
+        </div>
+
+        <!-- Ingest Tab -->
+        <div id="ingest" class="tab-content active">
+            <h2>Ingest Text File</h2>
+            <div class="form-group">
+                <label for="ingestFile">Select Text File (.txt):</label>
+                <input type="file" id="ingestFile" accept=".txt">
+            </div>
+            <div class="form-group">
+                <label>Select Models to Generate Embeddings For:</label>
+                <div class="checkbox-group">
+                    <label><input type="checkbox" name="ingestModels" value="nomic-embed-text" checked> nomic-embed-text</label>
+                    <label><input type="checkbox" name="ingestModels" value="jina-embeddings-v2-base-en"> jina-embeddings-v2-base-en</label>
+                    <label><input type="checkbox" name="ingestModels" value="bge-small-en"> bge-small-en</label>
+                    <label><input type="checkbox" name="ingestModels" value="gte-small"> gte-small</label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="ingestStrategy">Chunking Strategy:</label>
+                <select id="ingestStrategy">
+                    <option value="FIXED_SIZE">Fixed Size (500 chars)</option>
+                    <option value="PARAGRAPH">Paragraph Based</option>
+                    <option value="SENTENCE">Sentence Based</option>
+                    <option value="HYBRID">Hybrid (Paragraph -> Sentence -> Fixed)</option>
+                    <option value="MARKDOWN_HEADER">Markdown Header (Context Aware)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="ingestTokenTarget">Target tokens per chunk (optional)</label>
+                <input type="number" id="ingestTokenTarget" placeholder="e.g. 500" min="1">
+                <small class="hint">Approximate — uses charsPerToken to convert tokens→characters (default 4.0).</small>
+            </div>
+            <div class="form-group">
+                <label for="ingestCharsPerToken">Characters per token (heuristic)</label>
+                <input type="number" id="ingestCharsPerToken" value="4.0" step="0.1" min="1">
+                <small class="hint">Lower number assumes shorter tokens; increase only if you know your tokenizer uses fewer chars/token.</small>
+            </div>
+            <button onclick="ingestFile()">Upload & Process</button>
+            <div id="ingestResult" class="result-box"></div>
+
+            <hr>
+            <h3>Batch Ingest (directory)</h3>
+            <div class="form-group">
+                <label for="batchPath">Dataset path (server)</label>
+                <input type="text" id="batchPath" value="dataset/spring/">
+            </div>
+            <div class="form-group">
+                <label for="batchModels">Models (comma separated)</label>
+                <input type="text" id="batchModels" placeholder="e.g., nomic-embed-text,jina-embeddings-v2-base-en">
+            </div>
+            <div class="form-group">
+                <label for="batchStrategy">Chunking Strategy:</label>
+                <select id="batchStrategy">
+                    <option value="FIXED_SIZE">Fixed Size</option>
+                    <option value="PARAGRAPH">Paragraph</option>
+                    <option value="SENTENCE">Sentence</option>
+                    <option value="HYBRID">Hybrid</option>
+                    <option value="MARKDOWN_HEADER">Markdown Header</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="batchTokenTarget">Target tokens per chunk (optional)</label>
+                <input type="number" id="batchTokenTarget" placeholder="e.g. 600" min="1">
+            </div>
+            <div class="form-group">
+                <label for="batchCharsPerToken">Characters per token</label>
+                <input type="number" id="batchCharsPerToken" value="4.0" step="0.1" min="1">
+            </div>
+            <button onclick="batchIngest()">Run Batch Ingest</button>
+            <div id="batchResult" class="result-box"></div>
+        </div>
+
+        <!-- Search Tab -->
+        <div id="search" class="tab-content">
+            <h2>Semantic Search</h2>
+            <div class="form-group">
+                <label for="searchQuery">Query:</label>
+                <input type="text" id="searchQuery" placeholder="e.g., What is Dependency Injection?">
+            </div>
+            <div class="form-group">
+                <label for="searchModel">Model:</label>
+                <select id="searchModel">
+                    <option value="nomic-embed-text">nomic-embed-text</option>
+                    <option value="jina-embeddings-v2-base-en">jina-embeddings-v2-base-en</option>
+                    <option value="bge-small-en">bge-small-en</option>
+                    <option value="gte-small">gte-small</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="searchTopK">Top K:</label>
+                <input type="number" id="searchTopK" value="5" min="1" max="20">
+            </div>
+            <button onclick="search()">Search</button>
+            <div id="searchResults" class="result-list"></div>
+        </div>
+
+        <!-- Compare Tab -->
+        <div id="compare" class="tab-content">
+            <h2>Compare Models</h2>
+            <div class="form-group">
+                <label for="compareQuery">Query:</label>
+                <input type="text" id="compareQuery" placeholder="e.g., What is ApplicationContext?">
+            </div>
+            <div class="form-group">
+                <label>Select Models to Compare:</label>
+                <div class="checkbox-group">
+                    <label><input type="checkbox" name="compareModels" value="nomic-embed-text" checked> nomic-embed-text</label>
+                    <label><input type="checkbox" name="compareModels" value="jina-embeddings-v2-base-en" checked> jina-embeddings-v2-base-en</label>
+                    <label><input type="checkbox" name="compareModels" value="bge-small-en"> bge-small-en</label>
+                    <label><input type="checkbox" name="compareModels" value="gte-small"> gte-small</label>
+                </div>
+            </div>
+            <button onclick="compareModels()">Compare</button>
+            <div id="compareResults" class="compare-grid"></div>
+        </div>
+
+        <!-- Debug Tab -->
+        <div id="debug" class="tab-content">
+            <h2>Generate Embedding (Debug)</h2>
+            <div class="form-group">
+                <label for="debugText">Text:</label>
+                <textarea id="debugText" rows="3" placeholder="Enter text to embed..."></textarea>
+            </div>
+            <div class="form-group">
+                <label for="debugModel">Model:</label>
+                <select id="debugModel">
+                    <option value="nomic-embed-text">nomic-embed-text</option>
+                    <option value="jina-embeddings-v2-base-en">jina-embeddings-v2-base-en</option>
+                    <option value="bge-small-en">bge-small-en</option>
+                    <option value="gte-small">gte-small</option>
+                </select>
+            </div>
+            <button onclick="generateEmbedding()">Generate</button>
+            <div id="debugResult" class="result-box"></div>
+
+            <hr>
+            <h3>Chunking / Token Stats</h3>
+            <div class="form-group">
+                <label for="debugChunkStrategy">Chunking Strategy:</label>
+                <select id="debugChunkStrategy">
+                    <option value="FIXED_SIZE">Fixed Size</option>
+                    <option value="PARAGRAPH">Paragraph</option>
+                    <option value="SENTENCE">Sentence</option>
+                    <option value="HYBRID">Hybrid</option>
+                    <option value="MARKDOWN_HEADER">Markdown Header</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="debugCharsPerToken">Characters per token (heuristic)</label>
+                <input type="number" id="debugCharsPerToken" value="4.0" step="0.1" min="1">
+            </div>
+            <button onclick="chunkStats()">Estimate chunk & token stats</button>
+            <div id="chunkStatsResult" class="result-box"></div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
